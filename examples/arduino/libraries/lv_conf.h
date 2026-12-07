@@ -1,0 +1,14 @@
+#ifndef LV_CONF_H
+#define LV_CONF_H
+
+#define LV_COLOR_DEPTH 16
+#define LV_USE_STDLIB_MALLOC LV_STDLIB_CLIB
+#define LV_USE_FLOAT 1
+#define LV_FONT_MONTSERRAT_14 1
+#define LV_FONT_MONTSERRAT_16 1
+#define LV_FONT_MONTSERRAT_28 1
+#define LV_USE_CHART 1
+#define LV_USE_CANVAS 1
+#define LV_USE_ANIMIMG 1
+
+#endif
