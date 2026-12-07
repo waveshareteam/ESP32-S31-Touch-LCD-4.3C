@@ -8,11 +8,11 @@
     <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/waveshareteam/ESP32-S31-Touch-LCD-4.3C"></a>
   </p>
   <p>
-    <a href="https://www.waveshare.net/shop/ESP32-S31-Touch-LCD-4.3C.htm">🌐 Product</a> &middot;
+    <a href="https://www.waveshare.net/shop/ESP32-S31-Touch-LCD-4.3C.htm">🛒 Product</a> &middot;
     <a href="https://github.com/waveshareteam/ESP32-S31-Touch-LCD-4.3C/releases/latest">📦 Firmware</a> &middot;
     <a href="examples/esp-idf/">🧩 ESP-IDF</a> &middot;
     <a href="examples/arduino/">🔧 Arduino</a> &middot;
-    <a href="hardware/">📚 Documentation</a>
+    <a href="https://docs.waveshare.com/ESP32-S31-Touch-LCD-4.3C/">📖 Documentation</a>
   </p>
   <p><img src="docs/images/Product-1.webp" alt="ESP32-S31-Touch-LCD-4.3C development board" width="500"></p>
 </div>
@@ -104,7 +104,7 @@ For Arduino IDE board and library settings, see the [Arduino instructions](examp
 - [Mechanical reference drawings and 3D model](hardware/mechanical/) (supplied files are for the ESP32-S3 model)
 - [Board definition and pin configuration](https://github.com/waveshareteam/waveshare_boards/tree/main/boards/esp32_s31_touch_lcd_4_3c)
 - [Product page](https://www.waveshare.net/shop/ESP32-S31-Touch-LCD-4.3C.htm)
-- [Wiki (Simplified Chinese)](https://docs.waveshare.net/ESP32-S31-Touch-LCD-4.3C/)
+- [Wiki](https://docs.waveshare.com/ESP32-S31-Touch-LCD-4.3C/)
 
 ## 🤝 Support
 
