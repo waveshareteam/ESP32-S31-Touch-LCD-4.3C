@@ -11,6 +11,7 @@
     <a href="https://www.waveshare.net/shop/ESP32-S31-Touch-LCD-4.3C.htm">🌐 Product</a> &middot;
     <a href="https://github.com/waveshareteam/ESP32-S31-Touch-LCD-4.3C/releases/latest">📦 Firmware</a> &middot;
     <a href="examples/esp-idf/">🧩 ESP-IDF</a> &middot;
+    <a href="examples/arduino/">🔧 Arduino</a> &middot;
     <a href="hardware/">📚 Documentation</a>
   </p>
   <p><img src="docs/images/Product-1.webp" alt="ESP32-S31-Touch-LCD-4.3C development board" width="500"></p>
@@ -20,7 +21,7 @@
 
 ## ✨ Overview
 
-This board combines a 4.3-inch touchscreen, dual microphones, audio output, motion sensing, battery monitoring, TF storage, RTC and industrial interfaces for HMI and peripheral applications. This repository provides 16 ESP-IDF examples, firmware and hardware resources.
+This board combines a 4.3-inch touchscreen, dual microphones, audio output, motion sensing, battery monitoring, TF storage, RTC and industrial interfaces for HMI and peripheral applications. This repository provides 16 ESP-IDF examples, 15 Arduino examples, firmware and hardware resources.
 
 | Feature | Device / interface |
 | --- | --- |
@@ -66,13 +67,36 @@ Factory firmware: download the file with `FactoryOnly` in its name from the [fir
 | [15_bluetooth_speaker](examples/esp-idf/15_bluetooth_speaker/) | Bluetooth A2DP speaker |
 | [16_usb_camera](examples/esp-idf/16_usb_camera/) | External USB UVC camera preview |
 
+### Arduino
+
+| Example | Main feature |
+| --- | --- |
+| [01_i2c_scan](examples/arduino/examples/01_i2c_scan/) | I2C bus scan |
+| [02_rtc_pcf85063atl](examples/arduino/examples/02_rtc_pcf85063atl/) | RTC time and interrupts |
+| [03_imu_qmi8658](examples/arduino/examples/03_imu_qmi8658/) | Accelerometer and gyroscope |
+| [04_bat_bq27220](examples/arduino/examples/04_bat_bq27220/) | Battery monitoring |
+| [05_tf_card](examples/arduino/examples/05_tf_card/) | 4-bit SDMMC file test |
+| [06_codec_mic_raw](examples/arduino/examples/06_codec_mic_raw/) | Stereo microphone samples |
+| [07_codec_sd_wav_player](examples/arduino/examples/07_codec_sd_wav_player/) | TF-card WAV playback |
+| [08_rs485](examples/arduino/examples/08_rs485/) | Half-duplex RS485 |
+| [09_canfd](examples/arduino/examples/09_canfd/) | CAN-FD transmit and receive |
+| [10_usb_host](examples/arduino/examples/10_usb_host/) | USB device enumeration |
+| [11_rgb_lcd](examples/arduino/examples/11_rgb_lcd/) | RGB LCD test patterns |
+| [12_touch](examples/arduino/examples/12_touch/) | GT911 touch drawing |
+| [13_comprehensive_test](examples/arduino/examples/13_comprehensive_test/) | Integrated peripheral dashboard |
+| [14_lvgl_porting](examples/arduino/examples/14_lvgl_porting/) | LVGL display and touch |
+| [16_usb_camera](examples/arduino/examples/16_usb_camera/) | External USB UVC camera preview |
+
 ## 🛠️ Development Environment
 
 | Framework | Version | Examples |
 | --- | --- | ---: |
 | ESP-IDF | v6.1 | 16 |
+| Arduino-ESP32 | 4.0.0 | 15 |
 
 For source builds, follow the [ESP-IDF instructions](examples/esp-idf/README.md#build-and-flash); resolve managed dependencies and generate the board configuration before the first build.
+
+For Arduino IDE board and library settings, see the [Arduino instructions](examples/arduino/README.md).
 
 ## 📚 Resources
 
