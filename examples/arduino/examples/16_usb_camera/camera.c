@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "camera.h"
+#include <S31Usb.h>
 #include <stdio.h>
 #include <stdatomic.h>
 
@@ -386,7 +387,9 @@ esp_err_t startCamera(void)
     printf("Installing USB host\n");
     const usb_host_config_t host_config = {
         .skip_phy_setup = false,
+        .root_port_unpowered = true,
         .intr_flags = ESP_INTR_FLAG_LOWMED,
+        .enum_filter_cb = s31UsbSelectFirstConfiguration,
     };
     ret = usb_host_install(&host_config);
     if (ret != ESP_OK) {
@@ -414,6 +417,10 @@ esp_err_t startCamera(void)
         goto cleanup;
     }
     uvc_installed = true;
+    ret = usb_host_lib_set_root_port_power(true);
+    if (ret != ESP_OK) {
+        goto cleanup;
+    }
 
     if (xTaskCreatePinnedToCore(frame_task, "frame_hdl", FRAME_TASK_STACK_SIZE, NULL,
                                 FRAME_TASK_PRIORITY, &frame_task_handle,

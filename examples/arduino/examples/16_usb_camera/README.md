@@ -20,4 +20,4 @@ The 640 × 480 image is centered on the LCD. The monitor reports the selected st
 
 ## Troubleshooting
 
-Use a UVC camera advertising 640 × 480 MJPEG. Connect the monitor through the separate UART port.
+Connect a UVC camera advertising 640 × 480 MJPEG through the J3 Host adapter and view logs on the separate UART port. If enumeration reports `Configuration descriptor larger than control transfer max length`, the camera exceeds the official 4.0.0 board package's 256-byte configuration descriptor limit.

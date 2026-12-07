@@ -20,4 +20,4 @@
 
 ## 常见问题
 
-使用支持 640 × 480 MJPEG 的 UVC 摄像头，通过独立 UART 接口查看日志。
+将支持 640 × 480 MJPEG 的 UVC 摄像头接到 J3 Host 转接线，通过独立 UART 接口查看日志。若枚举时出现 `Configuration descriptor larger than control transfer max length`，说明摄像头的配置描述符超过官方 4.0.0 板包的 256 字节上限。

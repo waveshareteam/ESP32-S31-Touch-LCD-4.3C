@@ -8,11 +8,11 @@
 
 ## 硬件需求
 
-开发板、USB 数据线及接入开发板 Host 接口的 USB 设备。
+用 USB 数据线将电脑连接到开发板的 Type-C UART 口，用配套 USB Host 转接线将外设接到四针 J3 接口。
 
 ## 怎么运行
 
-按 [Arduino 使用说明](../../README_ZH.md) 设置开发板和库，打开 [10_usb_host.ino](10_usb_host.ino) 并上传。串口监视器设为 115200 波特率。
+按 [Arduino 使用说明](../../README_ZH.md) 设置开发板和库，将 **USB CDC On Boot** 设为 **Disabled**，打开 [10_usb_host.ino](10_usb_host.ino) 并上传。以 115200 波特率打开串口监视器，复位后应显示 `USB Host ready`。
 
 ## 预期现象
 
@@ -20,4 +20,4 @@
 
 ## 常见问题
 
-使用 UART 接口查看日志，确保 5 V 电源可以驱动外接设备。
+看到就绪提示后，可先在 J3 直连一个普通 U 盘验证插拔，并检查外设的 5 V 供电。若串口报告 `Configuration descriptor larger than control transfer max length`，说明外设的配置描述符超过官方 4.0.0 板包的 256 字节上限。
