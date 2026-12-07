@@ -58,11 +58,11 @@ uint16_t *backBuffer() {
 }
 
 bool present() {
+    // The DMA link-switch interrupt can fire before draw_bitmap returns.
+    xSemaphoreTake(frameDone, 0);
     if (esp_lcd_panel_draw_bitmap(panel, 0, 0, width, height, backBuffer()) != ESP_OK) {
         return false;
     }
-    // Discard a completion from the previous scan before reusing its buffer.
-    xSemaphoreTake(frameDone, 0);
     if (!xSemaphoreTake(frameDone, pdMS_TO_TICKS(150))) {
         return false;
     }
@@ -79,20 +79,28 @@ static bool touchRead(uint16_t reg, uint8_t *data, size_t count) {
 }
 
 bool readTouch(uint16_t &x, uint16_t &y) {
+    static bool pressed = false;
+    static uint16_t lastX, lastY;
     uint8_t status;
-    if (!touchRead(0x814e, &status, 1) || !(status & 0x80)) {
+    if (!touchRead(0x814e, &status, 1)) {
         return false;
     }
+    if (!(status & 0x80)) {
+        x = lastX;
+        y = lastY;
+        return pressed;
+    }
     uint8_t point[4];
-    bool pressed = (status & 15) && touchRead(0x8150, point, sizeof(point));
+    pressed = (status & 15) && touchRead(0x8150, point, sizeof(point));
     Wire.beginTransmission(0x5d);
     const uint8_t acknowledge[] = {0x81, 0x4e, 0};
     Wire.write(acknowledge, sizeof(acknowledge));
     if (Wire.endTransmission() || !pressed) {
         return false;
     }
-    x = point[0] | (point[1] << 8);
-    y = point[2] | (point[3] << 8);
-    return x < width && y < height;
+    x = lastX = point[0] | (point[1] << 8);
+    y = lastY = point[2] | (point[3] << 8);
+    pressed = x < width && y < height;
+    return pressed;
 }
 }
