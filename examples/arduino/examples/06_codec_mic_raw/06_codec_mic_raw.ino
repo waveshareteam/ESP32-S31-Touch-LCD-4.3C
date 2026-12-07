@@ -5,7 +5,7 @@ int16_t samples[256 * 2];
 
 void setup() {
     Serial.begin(115200);
-    s31::require(s31::beginBus() && s31::beginAudio(48000, true), "stereo microphones");
+    s31::require(s31::beginBus() && s31::beginMicrophones(), "stereo microphones");
 }
 
 void loop() {

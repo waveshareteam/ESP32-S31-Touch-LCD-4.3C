@@ -20,10 +20,11 @@ static int writeCodec(const audio_codec_ctrl_if_t *, int reg, int, void *data, i
     return length == 1 && writeRegister(0x10, reg, *static_cast<uint8_t *>(data)) ? 0 : -1;
 }
 
-bool beginAudio(uint32_t sampleRate, bool capture) {
+static bool startAudio(uint32_t sampleRate, esp_codec_dec_work_mode_t mode) {
+    const bool playback = (mode & ESP_CODEC_DEV_WORK_MODE_DAC) != 0;
     pinMode(ampEnable, OUTPUT);
     digitalWrite(ampEnable, LOW);
-    bus.setPins(audioBclk, audioWs, audioOut, audioIn);
+    bus.setPins(audioBclk, audioWs, playback ? audioOut : -1, audioIn);
     if (!bus.begin(I2S_MODE_STD, sampleRate, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO)) {
         return false;
     }
@@ -34,17 +35,16 @@ bool beginAudio(uint32_t sampleRate, bool capture) {
     cfg.ctrl_if = &control;
     cfg.pa_pin = -1;
     cfg.no_dac_ref = true;
-    cfg.codec_mode = capture ? ESP_CODEC_DEV_WORK_MODE_BOTH : ESP_CODEC_DEV_WORK_MODE_DAC;
+    cfg.codec_mode = mode;
     codec = es8389_codec_new(&cfg);
     esp_codec_dev_sample_info_t format = {};
     format.sample_rate = sampleRate;
     format.channel = 2;
     format.bits_per_sample = 16;
-    if (!codec || codec->set_fs(codec, &format) || codec->enable(codec, true) ||
-        codec->set_vol(codec, -18.0f)) {
+    if (!codec || codec->set_fs(codec, &format) || codec->enable(codec, true)) {
         return false;
     }
-    if (capture) {
+    if (mode & ESP_CODEC_DEV_WORK_MODE_ADC) {
         // 1.536 MHz BCLK is the codec reference for two 16-bit slots at 48 kHz.
         const uint8_t clocks[][2] = {{5, 0x45}, {6, 0xa4}, {7, 0xd0}, {9, 0xd1}};
         if (sampleRate != 48000 || codec->set_mic_gain(codec, 18.0f)) {
@@ -58,8 +58,21 @@ bool beginAudio(uint32_t sampleRate, bool capture) {
             }
         }
     }
-    digitalWrite(ampEnable, HIGH);
+    if (playback) {
+        if (codec->set_vol(codec, -18.0f)) {
+            return false;
+        }
+        digitalWrite(ampEnable, HIGH);
+    }
     return true;
+}
+
+bool beginMicrophones() {
+    return startAudio(48000, ESP_CODEC_DEV_WORK_MODE_ADC);
+}
+
+bool beginAudio(uint32_t sampleRate, bool capture) {
+    return startAudio(sampleRate, capture ? ESP_CODEC_DEV_WORK_MODE_BOTH : ESP_CODEC_DEV_WORK_MODE_DAC);
 }
 
 size_t readAudio(int16_t *samples, size_t frames) {

@@ -16,7 +16,7 @@ Follow the [Arduino setup](../../README.md), open [06_codec_mic_raw.ino](06_code
 
 ## Expected Result
 
-Speak near each microphone and compare the left and right samples.
+Speak near each microphone and compare the left and right samples in the serial monitor. The speaker amplifier stays off during capture.
 
 ## Troubleshooting
 

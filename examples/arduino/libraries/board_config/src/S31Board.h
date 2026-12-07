@@ -63,6 +63,8 @@ uint16_t *backBuffer();
 bool present();
 /** Read and acknowledge a GT911 report. Returns true for an in-range touch. */
 bool readTouch(uint16_t &x, uint16_t &y);
+/** Start 48 kHz stereo microphone capture with the speaker amplifier off. Returns false on failure. */
+bool beginMicrophones();
 /** Initialize the ES8389 for stereo playback or duplex capture at the requested rate. */
 bool beginAudio(uint32_t sampleRate, bool capture);
 /** Copy interleaved signed 16-bit stereo frames. Returns the number of frames read. */
