@@ -61,8 +61,8 @@ void setup() {
         }
     }
     s31::require(track && findAudio(track), "16-bit mono/stereo PCM WAV");
-    s31::require(s31::beginAudio(format.rate, false), "ES8389");
     Serial.printf("%s: %lu Hz, %u channel(s)\n", track.name(), (unsigned long)format.rate, format.channels);
+    s31::require(s31::beginAudio(format.rate, false), "ES8389 playback clock (8/16/44.1/48/96 kHz)");
 }
 
 void loop() {

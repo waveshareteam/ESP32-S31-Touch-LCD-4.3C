@@ -16,8 +16,8 @@ Follow the [Arduino setup](../../README.md), open [07_codec_sd_wav_player.ino](0
 
 ## Expected Result
 
-The track repeats through the speaker. Mono samples play on both channels.
+The track repeats through the speaker. The supplied six-second recording has tones, short silent intervals and a frequency sweep.
 
 ## Troubleshooting
 
-Copy [test.wav](../../../esp-idf/07_codec_sd_wav_player/test.wav) to the card root. The sketch also accepts the first root WAV file if test.wav is absent.
+Place [test.wav](../../../esp-idf/07_codec_sd_wav_player/test.wav) in the card root and check for `test.wav: 48000 Hz, 2 channel(s)` on the serial monitor. If the sketch selects another WAV, use 16-bit PCM at 8, 16, 44.1, 48 or 96 kHz.

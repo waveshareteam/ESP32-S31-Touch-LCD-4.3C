@@ -16,8 +16,8 @@
 
 ## 预期现象
 
-扬声器循环播放音轨，单声道采样会复制到两个声道。
+扬声器循环播放音轨。随附的六秒测试音由单音、短暂的静音间隔和扫频音组成。
 
 ## 常见问题
 
-将 [test.wav](../../../esp-idf/07_codec_sd_wav_player/test.wav) 放入卡根目录。缺少此文件时播放根目录中找到的第一个 WAV 文件。
+将 [test.wav](../../../esp-idf/07_codec_sd_wav_player/test.wav) 放入卡根目录，确认串口显示 `test.wav: 48000 Hz, 2 channel(s)`。如果播放根目录中的其他 WAV，请使用 8、16、44.1、48 或 96 kHz 的 16 位 PCM 文件。

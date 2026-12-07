@@ -22,11 +22,25 @@ static int writeCodec(const audio_codec_ctrl_if_t *, int reg, int, void *data, i
 
 static bool startAudio(uint32_t sampleRate, esp_codec_dec_work_mode_t mode) {
     const bool playback = (mode & ESP_CODEC_DEV_WORK_MODE_DAC) != 0;
+    const bool capture = (mode & ESP_CODEC_DEV_WORK_MODE_ADC) != 0;
     pinMode(ampEnable, OUTPUT);
     digitalWrite(ampEnable, LOW);
-    bus.setPins(audioBclk, audioWs, playback ? audioOut : -1, audioIn);
+    bus.setPins(audioBclk, audioWs, playback ? audioOut : -1, capture ? audioIn : -1);
     if (!bus.begin(I2S_MODE_STD, sampleRate, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO)) {
         return false;
+    }
+    if (!capture) {
+        // The ES8389 DAC reference configuration uses 64 BCLKs for each stereo frame.
+        // Keep the DMA samples at 16 bits and let I2S pad each slot to 32 bits.
+        i2s_std_slot_config_t slots =
+            I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO);
+        slots.slot_bit_width = I2S_SLOT_BIT_WIDTH_32BIT;
+        slots.ws_width = 32;
+        if (i2s_channel_disable(bus.txChan()) != ESP_OK ||
+            i2s_channel_reconfig_std_slot(bus.txChan(), &slots) != ESP_OK ||
+            i2s_channel_enable(bus.txChan()) != ESP_OK) {
+            return false;
+        }
     }
     control.is_open = controlReady;
     control.read_reg = readCodec;
@@ -34,7 +48,7 @@ static bool startAudio(uint32_t sampleRate, esp_codec_dec_work_mode_t mode) {
     es8389_codec_cfg_t cfg = {};
     cfg.ctrl_if = &control;
     cfg.pa_pin = -1;
-    cfg.no_dac_ref = true;
+    cfg.no_dac_ref = capture;
     cfg.codec_mode = mode;
     codec = es8389_codec_new(&cfg);
     esp_codec_dev_sample_info_t format = {};
@@ -44,7 +58,7 @@ static bool startAudio(uint32_t sampleRate, esp_codec_dec_work_mode_t mode) {
     if (!codec || codec->set_fs(codec, &format) || codec->enable(codec, true)) {
         return false;
     }
-    if (mode & ESP_CODEC_DEV_WORK_MODE_ADC) {
+    if (capture) {
         // 1.536 MHz BCLK is the codec reference for two 16-bit slots at 48 kHz.
         const uint8_t clocks[][2] = {{5, 0x45}, {6, 0xa4}, {7, 0xd0}, {9, 0xd1}};
         if (sampleRate != 48000 || codec->set_mic_gain(codec, 18.0f)) {

@@ -160,7 +160,10 @@ static int es8389_update_bits(audio_codec_es8389_t *codec, uint8_t reg_addr, uin
 {
     int regval = 0;
 
-    es8389_read_reg(codec, reg_addr, &regval);
+    int ret = es8389_read_reg(codec, reg_addr, &regval);
+    if (ret != ESP_CODEC_DEV_OK) {
+        return ret;
+    }
     regval &= ~mask;
     regval |= (val & mask);
     return es8389_write_reg(codec, reg_addr, regval);
@@ -324,15 +327,15 @@ static int es8389_set_bits_per_sample(audio_codec_es8389_t *codec, int bits)
     return ret;
 }
 
-static int get_coeff(uint32_t mclk, uint32_t rate)
+static int get_coeff(uint32_t sample_rate, uint32_t ratio)
 {
     for (int i = 0; i < (sizeof(coeff_div) / sizeof(coeff_div[0])); i++) {
-        if(coeff_div[i].Ratio == rate && coeff_div[i].MCLK == mclk) {
+        if (coeff_div[i].LRCK == sample_rate && coeff_div[i].Ratio == ratio) {
             return i;
         }
     }
 
-    return ESP_CODEC_DEV_NOT_FOUND;
+    return -1;
 }
 
 static int es8389_suspend(audio_codec_es8389_t *codec)
@@ -450,13 +453,11 @@ static int es8389_config_sample(audio_codec_es8389_t *codec, int sample_rate, in
 {
     int ret = ESP_CODEC_DEV_OK;
 
-    int mclk_fre = sample_rate * bits * (codec->no_dac_ref ? 2 : 4);
-    int rate = mclk_fre / sample_rate;
-
-    int coeff = get_coeff(mclk_fre, rate);
+    int ratio = bits * (codec->no_dac_ref ? 2 : 4);
+    int coeff = get_coeff(sample_rate, ratio);
 
     if (coeff < 0) {
-        ESP_LOGE(TAG, "Unable to configure sample rate %dHz with %dHz MCLK", sample_rate, mclk_fre);
+        ESP_LOGE(TAG, "No ES8389 clock settings for %d Hz at %d BCLKs per frame", sample_rate, ratio);
         return ESP_CODEC_DEV_NOT_SUPPORT;
     } else {
         ret |= es8389_write_reg(codec, ES8389_CLK_MANAGER_REG0x04, coeff_div[coeff].Reg0x04);
@@ -651,12 +652,14 @@ static int es8389_set_fs(const audio_codec_if_t *h, esp_codec_dev_sample_info_t 
     }
 
     if (!codec->use_mclk) {
-        es8389_config_sample(codec, fs->sample_rate,fs->bits_per_sample);
+        int ret = es8389_config_sample(codec, fs->sample_rate, fs->bits_per_sample);
+        if (ret != ESP_CODEC_DEV_OK) {
+            return ret;
+        }
     }
 
-    es8389_set_bits_per_sample(codec, fs->bits_per_sample);
-    es8389_config_fmt(codec, ES_I2S_NORMAL);
-    return ESP_CODEC_DEV_OK;
+    int ret = es8389_set_bits_per_sample(codec, fs->bits_per_sample);
+    return ret == ESP_CODEC_DEV_OK ? es8389_config_fmt(codec, ES_I2S_NORMAL) : ret;
 }
 
 static int es8389_enable(const audio_codec_if_t *h, bool enable)
