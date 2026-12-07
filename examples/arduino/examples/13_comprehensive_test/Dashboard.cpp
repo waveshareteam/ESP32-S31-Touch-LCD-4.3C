@@ -291,7 +291,8 @@ static void ui_create_item_card(lv_obj_t *screen, test_item_id_t id, int x, int 
     view->stripe = lv_obj_create(view->card);
     lv_obj_set_pos(view->stripe, 0, 0);
     lv_obj_set_size(view->stripe, 7, 68);
-    lv_obj_remove_flag(view->stripe, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_remove_flag(view->stripe, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_remove_flag(view->stripe, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_style_radius(view->stripe, 0, 0);
     lv_obj_set_style_border_width(view->stripe, 0, 0);
     lv_obj_set_style_bg_color(view->stripe, ui_state_color(TEST_PENDING), 0);
@@ -314,7 +315,8 @@ static void ui_build_locked(void)
     lv_obj_t *header = lv_obj_create(screen);
     lv_obj_set_pos(header, 0, 0);
     lv_obj_set_size(header, s_lcd_width, HEADER_HEIGHT);
-    lv_obj_remove_flag(header, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_remove_flag(header, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_remove_flag(header, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_style_radius(header, 0, 0);
     lv_obj_set_style_border_width(header, 0, 0);
     lv_obj_set_style_pad_all(header, 0, 0);
@@ -361,7 +363,8 @@ static void ui_build_locked(void)
     lv_obj_t *footer = lv_obj_create(screen);
     lv_obj_set_pos(footer, 0, 390);
     lv_obj_set_size(footer, s_lcd_width, 90);
-    lv_obj_remove_flag(footer, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_remove_flag(footer, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_remove_flag(footer, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_style_radius(footer, 0, 0);
     lv_obj_set_style_border_width(footer, 0, 0);
     /* Child positions use the full 90-pixel footer, including the R bar and log. */
@@ -410,7 +413,8 @@ static void ui_build_locked(void)
         s_touch_dots[i] = lv_obj_create(s_touch_layer);
         lv_obj_set_size(s_touch_dots[i], 12, 12);
         lv_obj_add_flag(s_touch_dots[i], LV_OBJ_FLAG_HIDDEN);
-        lv_obj_remove_flag(s_touch_dots[i], LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_remove_flag(s_touch_dots[i], LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_remove_flag(s_touch_dots[i], LV_OBJ_FLAG_CLICKABLE);
         lv_obj_set_style_radius(s_touch_dots[i], LV_RADIUS_CIRCLE, 0);
         lv_obj_set_style_border_width(s_touch_dots[i], 2, 0);
         lv_obj_set_style_border_color(s_touch_dots[i], lv_color_hex(0xffffff), 0);
