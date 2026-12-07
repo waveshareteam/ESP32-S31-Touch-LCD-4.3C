@@ -4,6 +4,10 @@
   "product_url": "https://www.waveshare.net/shop/ESP32-S31-Touch-LCD-4.3C.htm",
   "tier": 2,
   "target": "esp32s31",
+  "arduino": {
+    "core": "4.0.0",
+    "fqbn": "esp32:esp32:esp32s31:FlashSize=16M,PartitionScheme=app3M_fat9M_16MB"
+  },
   "esp_idf": {
     "versions": [
       "v6.1"
