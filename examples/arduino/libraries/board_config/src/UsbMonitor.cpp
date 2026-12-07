@@ -15,6 +15,7 @@ unsigned usbDevicesSeen(void)
 }
 
 static usb_host_client_handle_t s_client;
+static s31_usb_event_callback_t s_callback;
 
 static const char *usb_speed_text(usb_speed_t speed)
 {
@@ -39,11 +40,15 @@ static void client_event(const usb_host_client_event_msg_t *event, void *arg)
         esp_err_t ret = usb_host_device_open(s_client, address, &device);
         if (ret != ESP_OK) {
             Serial.printf("USB device %u open failed: %s\n", address, esp_err_to_name(ret));
+            if (s_callback) {
+                s_callback(true, ret, nullptr, "unknown");
+            }
             return;
         }
         ++devices_seen;
         usb_device_info_t info = {};
         ret = usb_host_device_info(device, &info);
+        const char *speed = ret == ESP_OK ? usb_speed_text(info.speed) : "unknown";
         if (ret == ESP_OK) {
             Serial.printf("USB device %u speed=%s config=%u\n", address,
                           usb_speed_text(info.speed), info.bConfigurationValue);
@@ -58,9 +63,15 @@ static void client_event(const usb_host_client_event_msg_t *event, void *arg)
         } else {
             Serial.printf("USB device %u descriptor failed: %s\n", address, esp_err_to_name(ret));
         }
+        if (s_callback) {
+            s_callback(true, ret, descriptor, speed);
+        }
     } else if (event->event == USB_HOST_CLIENT_EVENT_DEV_GONE) {
         usb_host_device_close(s_client, event->dev_gone.dev_hdl);
         Serial.println("USB device disconnected");
+        if (s_callback) {
+            s_callback(false, ESP_OK, nullptr, "unknown");
+        }
     }
 }
 
@@ -88,6 +99,11 @@ static void client_task(void *arg)
 
 esp_err_t beginUsbMonitor(void)
 {
+    return beginUsbMonitorWithCallback(nullptr);
+}
+
+esp_err_t beginUsbMonitorWithCallback(s31_usb_event_callback_t callback)
+{
     TaskHandle_t library_worker = NULL;
     TaskHandle_t client_worker = NULL;
     if (xTaskCreate(library_task, "usb_lib", 4096, NULL, USB_HOST_PRIORITY,
@@ -111,6 +127,7 @@ esp_err_t beginUsbMonitor(void)
         client_config.async.client_event_callback = client_event;
         ret = usb_host_client_register(&client_config, &s_client);
         if (ret == ESP_OK) {
+            s_callback = callback;
             // The host only sends plug events to clients registered at enumeration time.
             ret = usb_host_lib_set_root_port_power(true);
             if (ret == ESP_OK) {

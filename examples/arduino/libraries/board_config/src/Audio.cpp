@@ -89,6 +89,17 @@ bool beginAudio(uint32_t sampleRate, bool capture) {
     return startAudio(sampleRate, capture ? ESP_CODEC_DEV_WORK_MODE_BOTH : ESP_CODEC_DEV_WORK_MODE_DAC);
 }
 
+void endAudio() {
+    digitalWrite(ampEnable, LOW);
+    if (codec) {
+        codec->close(codec);
+        // es8389_codec_new allocates the interface and its private state in one block.
+        free(const_cast<audio_codec_if_t *>(codec));
+        codec = nullptr;
+    }
+    bus.end();
+}
+
 size_t readAudio(int16_t *samples, size_t frames) {
     return bus.readBytes(reinterpret_cast<char *>(samples), frames * 4) / 4;
 }

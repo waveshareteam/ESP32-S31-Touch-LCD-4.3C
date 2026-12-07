@@ -41,7 +41,7 @@ bool beginCan() {
            twai_node_enable(node) == ESP_OK;
 }
 
-bool sendCan(const CanFrame &frame) {
+bool sendCan(const CanFrame &frame, bool bitRateSwitch) {
     if (!node || frame.id > 0x7ff || frame.length > 64 ||
         twaifd_dlc2len(twaifd_len2dlc(frame.length)) != frame.length ||
         twai_node_transmit_wait_all_done(node, 100) != ESP_OK) {
@@ -50,7 +50,7 @@ bool sendCan(const CanFrame &frame) {
     memcpy(payload, frame.data, frame.length);
     tx.header.id = frame.id;
     tx.header.fdf = true;
-    tx.header.brs = true;
+    tx.header.brs = bitRateSwitch;
     tx.header.dlc = twaifd_len2dlc(frame.length);
     tx.buffer = payload;
     tx.buffer_len = frame.length;

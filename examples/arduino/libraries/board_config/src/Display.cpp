@@ -1,5 +1,6 @@
 #include "S31Board.h"
 #include <Wire.h>
+#include "esp32-hal-i2c.h"
 #include "esp_lcd_panel_rgb.h"
 #include "esp_lcd_panel_ops.h"
 
@@ -71,11 +72,11 @@ bool present() {
 }
 
 static bool touchRead(uint16_t reg, uint8_t *data, size_t count) {
-    Wire.beginTransmission(0x5d);
-    Wire.write(uint8_t(reg >> 8));
-    Wire.write(uint8_t(reg));
-    return !Wire.endTransmission(false) && Wire.requestFrom(uint8_t(0x5d), count) == count &&
-           Wire.readBytes(data, count) == count;
+    // Read directly into the touch buffer; the sensor task also reads from Wire's shared RX buffer.
+    const uint8_t address[] = {uint8_t(reg >> 8), uint8_t(reg)};
+    size_t received = 0;
+    return i2cWriteReadNonStop(Wire.getBusNum(), 0x5d, address, sizeof(address), data,
+                               count, Wire.getTimeOut(), &received) == ESP_OK && received == count;
 }
 
 bool readTouch(uint16_t &x, uint16_t &y) {

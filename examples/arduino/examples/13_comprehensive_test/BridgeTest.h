@@ -1,3 +1,3 @@
 #pragma once
-/** Exercise both conversion directions. Returns a printable result including the failed phase. */
-const char *testBridge();
+/** Verify both conversion directions and report the RS485 and CAN-FD results separately. */
+void testBridge();

@@ -13,6 +13,11 @@ static inline bool s31UsbSelectFirstConfiguration(const usb_device_desc_t *descr
 
 /** Start USB enumeration tasks. Returns ESP_OK or the failing host error. */
 esp_err_t beginUsbMonitor(void);
+/** Optional notification from the USB client task. The descriptor is valid only during the call. */
+typedef void (*s31_usb_event_callback_t)(bool connected, esp_err_t status,
+                                         const usb_device_desc_t *descriptor, const char *speed);
+/** Start enumeration and report hotplug events to the application. */
+esp_err_t beginUsbMonitorWithCallback(s31_usb_event_callback_t callback);
 /** Return the number of successfully enumerated devices since startup. */
 unsigned usbDevicesSeen(void);
 #ifdef __cplusplus

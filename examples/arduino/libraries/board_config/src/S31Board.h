@@ -51,8 +51,8 @@ bool beginCard();
 bool beginRs485();
 /** Start the CAN-FD controller at 500 kbit/s arbitration and 2 Mbit/s data. */
 bool beginCan();
-/** Send a standard-ID FD frame with bit-rate switching. Returns false on failure or timeout. */
-bool sendCan(const CanFrame &frame);
+/** Send a standard-ID FD frame, optionally switching the data bit rate. Returns false on failure or timeout. */
+bool sendCan(const CanFrame &frame, bool bitRateSwitch = true);
 /** Pop one received CAN-FD frame. Returns false when the queue is empty. */
 bool readCan(CanFrame &frame);
 /** Configure the RGB panel and two PSRAM frame buffers. Returns false on failure. */
@@ -67,6 +67,8 @@ bool readTouch(uint16_t &x, uint16_t &y);
 bool beginMicrophones();
 /** Initialize the ES8389 for stereo playback or duplex capture at the requested rate. */
 bool beginAudio(uint32_t sampleRate, bool capture);
+/** Mute the amplifier and release the codec and I2S channels before switching audio modes. */
+void endAudio();
 /** Copy interleaved signed 16-bit stereo frames. Returns the number of frames read. */
 size_t readAudio(int16_t *samples, size_t frames);
 /** Send interleaved signed 16-bit stereo frames. Returns false on a short write. */
