@@ -244,9 +244,50 @@ static void camera_driver_cb(const uvc_host_driver_event_data_t *event, void *us
     free(formats);
 }
 
+static bool log_usb_device(const usb_device_desc_t *descriptor, uint8_t *configuration)
+{
+    printf("USB device descriptor: VID=%04x PID=%04x\n", descriptor->idVendor, descriptor->idProduct);
+    return s31UsbSelectFirstConfiguration(descriptor, configuration);
+}
+
+static esp_err_t install_camera_host(void)
+{
+    const usb_host_config_t host_config = {
+        .skip_phy_setup = false,
+        .root_port_unpowered = false,
+        .intr_flags = ESP_INTR_FLAG_LOWMED,
+        .enum_filter_cb = log_usb_device,
+    };
+    printf("Installing USB host on core %d (J3)\n", (int)xPortGetCoreID());
+    ESP_RETURN_ON_ERROR(usb_host_install(&host_config), TAG, "USB host install");
+
+    const uvc_host_driver_config_t uvc_config = {
+        .driver_task_stack_size = 6 * 1024,
+        .driver_task_priority = USB_TASK_PRIORITY + 1,
+        .xCoreID = USB_TASK_CORE,
+        .create_background_task = true,
+        .event_cb = camera_driver_cb,
+    };
+    esp_err_t ret = uvc_host_install(&uvc_config);
+    if (ret != ESP_OK) {
+        uint32_t flags = 0;
+        usb_host_lib_set_root_port_power(false);
+        usb_host_lib_handle_events(0, &flags);
+        ESP_ERROR_CHECK_WITHOUT_ABORT(usb_host_uninstall());
+    }
+    return ret;
+}
+
 static void usb_host_task(void *arg)
 {
-    (void)arg;
+    QueueHandle_t startup = (QueueHandle_t)arg;
+    // Allocate the host interrupt on the core that processes the root-port events.
+    esp_err_t ret = install_camera_host();
+    xQueueSend(startup, &ret, portMAX_DELAY);
+    if (ret != ESP_OK) {
+        vTaskDelete(NULL);
+        return;
+    }
 
     while (true) {
         uint32_t event_flags = 0;
@@ -322,6 +363,7 @@ static esp_err_t open_stream(uvc_host_stream_hdl_t *stream)
 static void frame_task(void *arg)
 {
     (void)arg;
+    ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
 
     while (true) {
         uvc_host_stream_hdl_t stream = NULL;
@@ -361,9 +403,7 @@ static void frame_task(void *arg)
 esp_err_t startCamera(void)
 {
     esp_err_t ret = ESP_OK;
-    bool host_installed = false;
-    bool uvc_installed = false;
-    TaskHandle_t usb_task_handle = NULL;
+    QueueHandle_t startup = NULL;
     TaskHandle_t frame_task_handle = NULL;
 
     const jpeg_decode_engine_cfg_t engine_config = {.timeout_ms = 100};
@@ -384,64 +424,36 @@ esp_err_t startCamera(void)
         goto cleanup;
     }
 
-    printf("Installing USB host\n");
-    const usb_host_config_t host_config = {
-        .skip_phy_setup = false,
-        .root_port_unpowered = true,
-        .intr_flags = ESP_INTR_FLAG_LOWMED,
-        .enum_filter_cb = s31UsbSelectFirstConfiguration,
-    };
-    ret = usb_host_install(&host_config);
-    if (ret != ESP_OK) {
-        goto cleanup;
-    }
-    host_installed = true;
-
-    if (xTaskCreatePinnedToCore(usb_host_task, "usb_host", 4096, NULL,
-                                USB_TASK_PRIORITY, &usb_task_handle,
-                                USB_TASK_CORE) != pdPASS) {
+    startup = xQueueCreate(1, sizeof(esp_err_t));
+    if (!startup) {
         ret = ESP_ERR_NO_MEM;
         goto cleanup;
     }
-
-    printf("Installing UVC host\n");
-    const uvc_host_driver_config_t uvc_config = {
-        .driver_task_stack_size = 6 * 1024,
-        .driver_task_priority = USB_TASK_PRIORITY + 1,
-        .xCoreID = USB_TASK_CORE,
-        .create_background_task = true,
-        .event_cb = camera_driver_cb,
-    };
-    ret = uvc_host_install(&uvc_config);
-    if (ret != ESP_OK) {
-        goto cleanup;
-    }
-    uvc_installed = true;
-    ret = usb_host_lib_set_root_port_power(true);
-    if (ret != ESP_OK) {
-        goto cleanup;
-    }
-
     if (xTaskCreatePinnedToCore(frame_task, "frame_hdl", FRAME_TASK_STACK_SIZE, NULL,
                                 FRAME_TASK_PRIORITY, &frame_task_handle,
                                 FRAME_TASK_CORE) != pdPASS) {
         ret = ESP_ERR_NO_MEM;
         goto cleanup;
     }
+    if (xTaskCreatePinnedToCore(usb_host_task, "usb_host", 4096, startup, USB_TASK_PRIORITY,
+                                NULL, USB_TASK_CORE) != pdPASS) {
+        ret = ESP_ERR_NO_MEM;
+        goto cleanup;
+    }
+    xQueueReceive(startup, &ret, portMAX_DELAY);
+    if (ret != ESP_OK) {
+        goto cleanup;
+    }
+    xTaskNotifyGive(frame_task_handle);
+    vQueueDelete(startup);
     return ESP_OK;
 
 cleanup:
     if (frame_task_handle) {
         vTaskDelete(frame_task_handle);
     }
-    if (uvc_installed) {
-        uvc_host_uninstall();
-    }
-    if (usb_task_handle) {
-        vTaskDelete(usb_task_handle);
-    }
-    if (host_installed) {
-        usb_host_uninstall();
+    if (startup) {
+        vQueueDelete(startup);
     }
     if (s_frame_queue) {
         vQueueDelete(s_frame_queue);

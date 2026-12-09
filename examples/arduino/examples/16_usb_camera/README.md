@@ -20,4 +20,4 @@ Before a camera connects and after it disconnects, the black screen shows `Camer
 
 ## Troubleshooting
 
-Connect a UVC camera advertising 640 × 480 MJPEG through the J3 Host adapter and view logs on the separate UART port. If enumeration reports `Configuration descriptor larger than control transfer max length`, the camera exceeds the official 4.0.0 board package's 256-byte configuration descriptor limit.
+Connect a 640 × 480 MJPEG camera to J3 and monitor the separate UART port from reset. `USB device descriptor: VID=… PID=…` confirms that the host read the device descriptor. Repeated `Root port reset failed` before that line points to the port reset stage. If the VID/PID appears and is followed by `Configuration descriptor larger than control transfer max length`, the configuration descriptor exceeds the official 4.0.0 board package's 256-byte limit.

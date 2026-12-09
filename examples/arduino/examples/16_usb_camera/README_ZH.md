@@ -20,4 +20,4 @@
 
 ## 常见问题
 
-将支持 640 × 480 MJPEG 的 UVC 摄像头接到 J3 Host 转接线，通过独立 UART 接口查看日志。若枚举时出现 `Configuration descriptor larger than control transfer max length`，说明摄像头的配置描述符超过官方 4.0.0 板包的 256 字节上限。
+将支持 640 × 480 MJPEG 的摄像头接到 J3，通过独立 UART 接口从复位开始查看日志。`USB device descriptor: VID=… PID=…` 表示主机已读到设备描述符。如果在此之前反复出现 `Root port reset failed`，故障发生在端口复位阶段。如果已打印 VID/PID，随后出现 `Configuration descriptor larger than control transfer max length`，则配置描述符超过官方 4.0.0 板包的 256 字节上限。
