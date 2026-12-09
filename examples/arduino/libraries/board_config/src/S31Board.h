@@ -56,13 +56,23 @@ bool sendCan(const CanFrame &frame, bool bitRateSwitch = true);
 /** Pop one received CAN-FD frame. Returns false when the queue is empty. */
 bool readCan(CanFrame &frame);
 /** Configure the RGB panel and two PSRAM frame buffers. Returns false on failure. */
-bool beginDisplay();
+bool beginDisplay(uint8_t brightnessPercent = 100);
+/** Set the active-low 5 kHz backlight duty (0 to 100 percent). Returns false on failure. */
+bool setDisplayBrightness(uint8_t percent);
 /** Return the off-screen RGB565 frame buffer after beginDisplay(). */
 uint16_t *backBuffer();
+/** Return the current scanout buffer for registering a double-buffered display. */
+uint16_t *frontBuffer();
 /** Request a full-frame switch and wait for scanout. Returns false on timeout. */
 bool present();
 /** Read and acknowledge a GT911 report. Returns true for an in-range touch. */
 bool readTouch(uint16_t &x, uint16_t &y);
+constexpr size_t maxTouchPoints = 5;
+struct TouchPoint {
+    uint16_t x, y, strength;
+};
+/** Read one fresh GT911 report, returning the number of in-range contacts, or zero if none. */
+size_t readTouchPoints(TouchPoint (&points)[maxTouchPoints]);
 /** Start 48 kHz stereo microphone capture with the speaker amplifier off. Returns false on failure. */
 bool beginMicrophones();
 /** Initialize the ES8389 for stereo playback or duplex capture at the requested rate. */

@@ -16,7 +16,7 @@ static bool IRAM_ATTR onFrame(esp_lcd_panel_handle_t, const esp_lcd_rgb_panel_ev
     return wake == pdTRUE;
 }
 
-bool beginDisplay() {
+bool beginDisplay(uint8_t brightnessPercent) {
     esp_lcd_rgb_panel_config_t cfg = {};
     cfg.clk_src = LCD_CLK_SRC_DEFAULT;
     cfg.timings.pclk_hz = 26000000;
@@ -49,13 +49,35 @@ bool beginDisplay() {
         esp_lcd_rgb_panel_get_frame_buffer(panel, 2, (void **)&buffers[0], (void **)&buffers[1]) != ESP_OK) {
         return false;
     }
-    pinMode(backlight, OUTPUT);
-    digitalWrite(backlight, LOW);
-    return true;
+    return setDisplayBrightness(brightnessPercent);
+}
+
+bool setDisplayBrightness(uint8_t percent) {
+    static bool pwmEnabled = false;
+    if (percent > 100) {
+        return false;
+    }
+    if (!pwmEnabled) {
+        if (percent == 0 || percent == 100) {
+            pinMode(backlight, OUTPUT);
+            digitalWrite(backlight, percent ? LOW : HIGH);
+            return true;
+        }
+        if (!ledcAttach(backlight, 5000, 10)) {
+            return false;
+        }
+        pwmEnabled = true;
+    }
+    // The reference board inverts the 10-bit PWM output.
+    return ledcWrite(backlight, 1023 - (percent * 1023 / 100));
 }
 
 uint16_t *backBuffer() {
     return buffers[nextBuffer];
+}
+
+uint16_t *frontBuffer() {
+    return buffers[nextBuffer ^ 1];
 }
 
 bool present() {
@@ -79,29 +101,62 @@ static bool touchRead(uint16_t reg, uint8_t *data, size_t count) {
                                count, Wire.getTimeOut(), &received) == ESP_OK && received == count;
 }
 
-bool readTouch(uint16_t &x, uint16_t &y) {
-    static bool pressed = false;
-    static uint16_t lastX, lastY;
+enum class TouchReport { error, unchanged, ready };
+
+static TouchReport readTouchReport(TouchPoint *points, size_t &count) {
     uint8_t status;
+    count = 0;
     if (!touchRead(0x814e, &status, 1)) {
-        return false;
+        return TouchReport::error;
     }
     if (!(status & 0x80)) {
-        x = lastX;
-        y = lastY;
-        return pressed;
+        return TouchReport::unchanged;
     }
-    uint8_t point[4];
-    pressed = (status & 15) && touchRead(0x8150, point, sizeof(point));
+    uint8_t contacts = status & 0x0f;
+    uint8_t records[maxTouchPoints * 8];
+    if (contacts > maxTouchPoints) {
+        contacts = 0;
+    }
+    if (contacts && !touchRead(0x814f, records, contacts * 8)) {
+        return TouchReport::error;
+    }
     Wire.beginTransmission(0x5d);
     const uint8_t acknowledge[] = {0x81, 0x4e, 0};
     Wire.write(acknowledge, sizeof(acknowledge));
-    if (Wire.endTransmission() || !pressed) {
-        return false;
+    if (Wire.endTransmission()) {
+        return TouchReport::error;
     }
-    x = lastX = point[0] | (point[1] << 8);
-    y = lastY = point[2] | (point[3] << 8);
-    pressed = x < width && y < height;
+    for (size_t i = 0; i < contacts; ++i) {
+        const uint8_t *p = records + i * 8;
+        TouchPoint point = {uint16_t(p[1] | p[2] << 8), uint16_t(p[3] | p[4] << 8),
+                            uint16_t(p[5] | p[6] << 8)};
+        if (point.x < width && point.y < height) {
+            points[count++] = point;
+        }
+    }
+    return TouchReport::ready;
+}
+
+size_t readTouchPoints(TouchPoint (&points)[maxTouchPoints]) {
+    size_t count;
+    readTouchReport(points, count);
+    return count;
+}
+
+bool readTouch(uint16_t &x, uint16_t &y) {
+    static bool pressed;
+    static TouchPoint last;
+    TouchPoint points[maxTouchPoints];
+    size_t count;
+    // A ready zero-contact report or a bus error releases the pointer.
+    if (readTouchReport(points, count) != TouchReport::unchanged) {
+        pressed = count != 0;
+        if (pressed) {
+            last = points[0];
+        }
+    }
+    x = last.x;
+    y = last.y;
     return pressed;
 }
 }

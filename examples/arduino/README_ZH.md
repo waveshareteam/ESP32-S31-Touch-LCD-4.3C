@@ -23,8 +23,8 @@
 | [08_rs485](examples/08_rs485/README_ZH.md) | 与对端设备进行半双工 RS485 收发。 |
 | [09_canfd](examples/09_canfd/README_ZH.md) | 发送 16 字节 CAN-FD 帧，并输出收到的 FD 帧。 |
 | [10_usb_host](examples/10_usb_host/README_ZH.md) | 通过 Host 接口枚举外接 USB 设备。 |
-| [11_rgb_lcd](examples/11_rgb_lcd/README_ZH.md) | 通过 PSRAM 中的两个 RGB565 帧缓冲显示彩条。 |
-| [12_touch](examples/12_touch/README_ZH.md) | 读取 GT911 坐标并在触点处绘制彩色标记。 |
+| [11_rgb_lcd](examples/11_rgb_lcd/README_ZH.md) | 用 PSRAM 中的两个 RGB565 帧缓冲轮播八幅 LCD 测试图案。 |
+| [12_touch](examples/12_touch/README_ZH.md) | 读取 GT911 的最多五个同时触点，并用不同颜色绘制轨迹。 |
 | [13_comprehensive_test](examples/13_comprehensive_test/README_ZH.md) | 通过触摸仪表盘测试板载外设及外接 RS485/CAN-FD 桥接器。 |
 | [14_lvgl_porting](examples/14_lvgl_porting/README_ZH.md) | 通过 RGB 屏和 GT911 触摸运行 LVGL 媒体界面。 |
 | [16_usb_camera](examples/16_usb_camera/README_ZH.md) | 将外接 USB 摄像头的 MJPEG 视频解码为 RGB565 并显示实时预览。 |

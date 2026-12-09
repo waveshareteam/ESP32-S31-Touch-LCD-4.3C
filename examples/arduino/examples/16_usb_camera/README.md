@@ -16,7 +16,7 @@ Follow the [Arduino setup](../../README.md), open [16_usb_camera.ino](16_usb_cam
 
 ## Expected Result
 
-The 640 × 480 image is centered on the LCD. The monitor reports the selected stream format and measured preview FPS.
+Before a camera connects and after it disconnects, the black screen shows `Camera not detected` in the center. During streaming, the 640 × 480 image is centered with black side margins. The monitor reports the selected stream format and measured preview FPS.
 
 ## Troubleshooting
 

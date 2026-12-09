@@ -134,7 +134,7 @@ static void create_header(lv_obj_t *screen)
     s_mode_label = create_label(mode_box, "Turbo mode: ON", &lv_font_montserrat_16, lv_color_hex(0x75f0d2));
     lv_obj_set_width(s_mode_label, lv_pct(100));
     s_status_label = create_label(mode_box,
-                                  "RGB565 / PSRAM",
+                                  "PPA: disabled",
                                   &lv_font_montserrat_14, lv_color_hex(0xa9b8c7));
     lv_obj_set_width(s_status_label, lv_pct(100));
 }

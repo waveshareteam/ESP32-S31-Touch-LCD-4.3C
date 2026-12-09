@@ -4,7 +4,7 @@
 
 ## What It Does
 
-Read GT911 coordinates and draw a colored mark at each touch.
+Draw trails for up to five simultaneous GT911 touch points.
 
 ## Hardware Required
 
@@ -16,8 +16,8 @@ Follow the [Arduino setup](../../README.md), open [12_touch.ino](12_touch.ino) a
 
 ## Expected Result
 
-Tapping the panel leaves marks and prints pixel coordinates.
+Touching the light gray page leaves 11 × 11 pixel marks. A five-finger touch draws red, green, blue, orange and magenta marks. The serial monitor reports each point’s coordinates and strength.
 
 ## Troubleshooting
 
-The origin is at the upper left. Reset the board to clear all marks.
+The origin is at the upper left. Tap the cyan block at the upper right to clear the page.

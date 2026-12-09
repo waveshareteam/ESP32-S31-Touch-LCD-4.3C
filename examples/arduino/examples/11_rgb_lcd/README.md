@@ -4,7 +4,7 @@
 
 ## What It Does
 
-Display color bars using two RGB565 frame buffers in PSRAM.
+Cycle through eight LCD test patterns using two RGB565 frame buffers in PSRAM.
 
 ## Hardware Required
 
@@ -16,7 +16,7 @@ Follow the [Arduino setup](../../README.md), open [11_rgb_lcd.ino](11_rgb_lcd.in
 
 ## Expected Result
 
-Full-screen color bars shift once per second on the 800 × 480 display.
+The 800 × 480 LCD switches once per second from white to red, green, blue, eight color bars, a checkerboard, a gradient and a black cross with a black border. The sequence repeats.
 
 ## Troubleshooting
 

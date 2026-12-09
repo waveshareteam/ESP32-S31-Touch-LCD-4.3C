@@ -1,10 +1,12 @@
 // Plug a 640 x 480 MJPEG UVC camera into Host. Use the UART connector for the 115200 baud monitor.
 #include <S31Board.h>
+#include <lvgl.h>
 #include "camera.h"
 
 void setup() {
     Serial.begin(115200);
-    s31::require(s31::beginDisplay(), "RGB LCD");
+    s31::require(s31::beginDisplay(60), "RGB LCD");
+    lv_init();  // The waiting message uses the reference Montserrat 14 glyphs.
     clearCameraScreen();
     s31::require(startCamera() == ESP_OK, "UVC preview");
 }
@@ -14,10 +16,10 @@ void loop() {
 }
 
 void clearCameraScreen() {
-    for (int i = 0; i < 2; ++i) {
-        memset(s31::backBuffer(), 0, s31::width * s31::height * 2);
-        s31::require(s31::present(), "clear preview");
-    }
+    s31::require(drawCameraMessage(s31::backBuffer(), s31::width, s31::height) == ESP_OK, "camera message");
+    s31::require(s31::present(), "camera message frame");
+    // Only the centered preview will be overwritten, so clear the margins of the other buffer too.
+    memset(s31::backBuffer(), 0, s31::width * s31::height * sizeof(uint16_t));
 }
 
 esp_err_t showCameraFrame(const uint16_t *pixels, unsigned width, unsigned height) {

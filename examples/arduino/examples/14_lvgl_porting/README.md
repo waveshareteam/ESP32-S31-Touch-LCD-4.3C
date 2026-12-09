@@ -16,7 +16,7 @@ Follow the [Arduino setup](../../README.md), open [14_lvgl_porting.ino](14_lvgl_
 
 ## Expected Result
 
-The panel shows an animated image, generated video and live frame-rate readings. Tap the controls to interact.
+The media page shows an animation, generated video and a live frame-rate reading. Tap Turbo to switch the target video update interval between 33 ms (on) and 66 ms (off). The status panel shows `PPA: disabled` for this Arduino port.
 
 ## Troubleshooting
 

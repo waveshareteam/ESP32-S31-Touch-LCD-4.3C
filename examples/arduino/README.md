@@ -23,8 +23,8 @@
 | [08_rs485](examples/08_rs485/README.md) | Exchange half-duplex RS485 data with a peer. |
 | [09_canfd](examples/09_canfd/README.md) | Send 16-byte CAN-FD frames and print incoming FD frames. |
 | [10_usb_host](examples/10_usb_host/README.md) | Enumerate USB devices on the Host connector. |
-| [11_rgb_lcd](examples/11_rgb_lcd/README.md) | Display color bars using two RGB565 frame buffers in PSRAM. |
-| [12_touch](examples/12_touch/README.md) | Read GT911 coordinates and draw a colored mark at each touch. |
+| [11_rgb_lcd](examples/11_rgb_lcd/README.md) | Cycle through eight LCD test patterns using two RGB565 frame buffers in PSRAM. |
+| [12_touch](examples/12_touch/README.md) | Draw trails for up to five simultaneous GT911 touch points. |
 | [13_comprehensive_test](examples/13_comprehensive_test/README.md) | Run a touchscreen dashboard for the onboard peripherals and the external RS485/CAN-FD bridge. |
 | [14_lvgl_porting](examples/14_lvgl_porting/README.md) | Run the LVGL media UI with RGB display and GT911 touch input. |
 | [16_usb_camera](examples/16_usb_camera/README.md) | Decode an external USB camera’s MJPEG stream to RGB565 and display a live preview. |
