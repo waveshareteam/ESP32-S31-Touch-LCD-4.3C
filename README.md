@@ -8,11 +8,11 @@
     <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/waveshareteam/ESP32-S31-Touch-LCD-4.3C"></a>
   </p>
   <p>
-    <a href="https://www.waveshare.net/shop/ESP32-S31-Touch-LCD-4.3C.htm">🛒 Product</a> &middot;
+    <a href="https://www.waveshare.net/shop/ESP32-S31-Touch-LCD-4.3C.htm">🌐 Product</a> &middot;
     <a href="https://github.com/waveshareteam/ESP32-S31-Touch-LCD-4.3C/releases/latest">📦 Firmware</a> &middot;
     <a href="examples/esp-idf/">🧩 ESP-IDF</a> &middot;
     <a href="examples/arduino/">🔧 Arduino</a> &middot;
-    <a href="https://docs.waveshare.com/ESP32-S31-Touch-LCD-4.3C/">📖 Documentation</a>
+    <a href="https://docs.waveshare.com/ESP32-S31-Touch-LCD-4.3C/">📚 Documentation</a>
   </p>
   <p><img src="docs/images/Product-1.webp" alt="ESP32-S31-Touch-LCD-4.3C development board" width="500"></p>
 </div>
