@@ -17,6 +17,11 @@ static const char *TAG = "app_media";
 static uint16_t *s_photo_buf;
 static uint16_t *s_anim_buf[APP_MEDIA_ANIM_FRAME_COUNT];
 static uint16_t *s_video_buf;
+typedef struct {
+    uint16_t plain;
+    uint16_t grid;
+} video_color_t;
+static video_color_t s_background[2][APP_MEDIA_VIDEO_W];
 static lv_image_dsc_t s_photo_dsc;
 static lv_image_dsc_t s_anim_dsc[APP_MEDIA_ANIM_FRAME_COUNT];
 
@@ -143,6 +148,16 @@ esp_err_t app_media_init(void)
     s_video_buf = media_alloc(APP_MEDIA_VIDEO_W * APP_MEDIA_VIDEO_H * APP_MEDIA_RGB565_BYTES_PER_PIXEL);
     ESP_RETURN_ON_FALSE(s_video_buf, ESP_ERR_NO_MEM, TAG, "video buffer allocation failed");
     memset(s_video_buf, 0, APP_MEDIA_VIDEO_W * APP_MEDIA_VIDEO_H * APP_MEDIA_RGB565_BYTES_PER_PIXEL);
+    // The gradient and its wave/grid tints only depend on the column.
+    for (int x = 0; x < APP_MEDIA_VIDEO_W; x++) {
+        uint8_t mix = x * 255 / (APP_MEDIA_VIDEO_W - 1);
+        uint16_t base = blend_rgb565(rgb565(26, 38, 62), rgb565(25, 166, 210), mix);
+        for (int wave = 0; wave < 2; wave++) {
+            uint16_t color = wave ? blend_rgb565(base, rgb565(245, 211, 92), 86) : base;
+            s_background[wave][x].plain = color;
+            s_background[wave][x].grid = blend_rgb565(color, rgb565(255, 255, 255), 32);
+        }
+    }
     return ESP_OK;
 }
 
@@ -166,36 +181,32 @@ uint16_t *app_media_video_buffer(void)
 
 void app_media_render_video_frame(uint32_t frame)
 {
-    uint16_t color_a = rgb565(26, 38, 62);
-    uint16_t color_b = rgb565(25, 166, 210);
     uint16_t color_c = rgb565(255, 109, 91);
-    uint16_t color_d = rgb565(245, 211, 92);
     int orb_x = (int)((frame * 7) % (APP_MEDIA_VIDEO_W + 90)) - 45;
     int orb_y = APP_MEDIA_VIDEO_H / 2 + (int)((frame * 5) % 72) - 36;
+    bool grid_column[APP_MEDIA_VIDEO_W];
+    for (int x = 0; x < APP_MEDIA_VIDEO_W; x++) {
+        grid_column[x] = (x + frame * 3) % 49 < 3;
+    }
 
     for (int y = 0; y < APP_MEDIA_VIDEO_H; y++) {
         uint16_t *row = s_video_buf + y * APP_MEDIA_VIDEO_W;
+        uint32_t wave_phase = frame * 4 + (y / 7) * 13;
+        bool grid_row = (y + frame * 2) % 43 < 2;
+        int dy = y - orb_y;
         for (int x = 0; x < APP_MEDIA_VIDEO_W; x++) {
-            uint8_t mix = (uint8_t)((x * 255) / (APP_MEDIA_VIDEO_W - 1));
-            uint16_t color = blend_rgb565(color_a, color_b, mix);
-
-            int wave = (x + (int)frame * 4 + (y / 7) * 13) % 64;
-            if (wave < 7) {
-                color = blend_rgb565(color, color_d, 86);
-            }
-
+            bool wave = ((x + wave_phase) % 64) < 7;
+            const video_color_t *background = &s_background[wave][x];
+            bool grid = grid_row || grid_column[x];
             int dx = x - orb_x;
-            int dy = y - orb_y;
             int dist2 = dx * dx + dy * dy;
             if (dist2 < 44 * 44) {
                 uint8_t orb_mix = (uint8_t)(210 - dist2 * 210 / (44 * 44));
-                color = blend_rgb565(color, color_c, orb_mix);
+                uint16_t color = blend_rgb565(background->plain, color_c, orb_mix);
+                row[x] = grid ? blend_rgb565(color, rgb565(255, 255, 255), 32) : color;
+            } else {
+                row[x] = grid ? background->grid : background->plain;
             }
-
-            if (((x + frame * 3) % 49) < 3 || ((y + frame * 2) % 43) < 2) {
-                color = blend_rgb565(color, rgb565(255, 255, 255), 32);
-            }
-            row[x] = color;
         }
     }
 }

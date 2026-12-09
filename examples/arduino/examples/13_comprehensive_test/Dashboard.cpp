@@ -426,7 +426,7 @@ static void ui_build_locked(void)
 
 bool beginDashboard()
 {
-    if (!s31::beginLvgl()) {
+    if (!s31::beginLvgl(LV_DISPLAY_RENDER_MODE_DIRECT)) {
         return false;
     }
     ui_build_locked();

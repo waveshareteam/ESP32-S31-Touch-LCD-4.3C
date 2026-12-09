@@ -16,7 +16,7 @@ Follow the [Arduino setup](../../README.md), open [14_lvgl_porting.ino](14_lvgl_
 
 ## Expected Result
 
-The media page shows an animation, generated video and a live frame-rate reading. Tap any of the six buttons below the header to switch the target video update interval between 33 ms (Turbo ON) and 66 ms (ECO). The status panel shows `PPA: disabled` for this Arduino port.
+Below the video, `video` shows generated frames per second, `LCD` shows completed screen updates per second, and `ui` shows the UI timer frequency. Tap any of the six buttons below the header to switch the target video update interval between 33 ms (Turbo ON) and 66 ms (ECO).
 
 ## Troubleshooting
 

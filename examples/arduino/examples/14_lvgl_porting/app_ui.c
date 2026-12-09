@@ -50,10 +50,11 @@ static lv_chart_series_t *s_chart_series;
 static lv_obj_t *s_meter_arc;
 static lv_obj_t *s_photo_image;
 
-static volatile uint32_t s_video_frames;
-static volatile uint32_t s_ui_ticks;
-static volatile bool s_video_dirty;
-static volatile bool s_turbo_mode = true;
+static uint32_t s_video_frames;
+static uint32_t s_display_frames;
+static uint32_t s_ui_ticks;
+static int64_t s_last_report_us;
+static bool s_turbo_mode = true;
 
 static void set_panel_style(lv_obj_t *obj, lv_color_t bg, lv_color_t border)
 {
@@ -188,7 +189,7 @@ static void create_media_panel(lv_obj_t *screen)
     lv_obj_set_style_radius(s_video_canvas, 8, 0);
     lv_obj_set_style_clip_corner(s_video_canvas, true, 0);
 
-    s_fps_label = create_label(panel, "video -- fps / ui -- Hz", &lv_font_montserrat_14, lv_color_hex(0x88a1b6));
+    s_fps_label = create_label(panel, "video -- / LCD -- fps / ui -- Hz", &lv_font_montserrat_14, lv_color_hex(0x88a1b6));
     lv_obj_set_width(s_fps_label, lv_pct(100));
 }
 
@@ -308,21 +309,25 @@ static void create_action_strip(lv_obj_t *screen)
     }
 }
 
+static void count_presented_frame(lv_event_t *event)
+{
+    if (lv_display_flush_is_last(lv_event_get_target(event))) {
+        s_display_frames++;
+    }
+}
+
+static uint32_t rate_per_second(uint32_t count, int64_t elapsed_us)
+{
+    return (count * 1000000LL + elapsed_us / 2) / elapsed_us;
+}
+
 static void update_ui_timer_cb(lv_timer_t *timer)
 {
     LV_UNUSED(timer);
     static uint32_t phase;
-    static int64_t last_report_us;
-    static uint32_t last_video_frames;
-    static uint32_t last_ui_ticks;
 
     phase++;
     s_ui_ticks++;
-
-    if (s_video_dirty && s_video_canvas) {
-        s_video_dirty = false;
-        lv_obj_invalidate(s_video_canvas);
-    }
 
     uint32_t load = (phase * 3 + (s_turbo_mode ? 30 : 12)) % 100;
     uint32_t psram_free = heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
@@ -341,22 +346,21 @@ static void update_ui_timer_cb(lv_timer_t *timer)
     lv_image_set_scale(s_photo_image, 238 + ((phase % 18) * 2));
 
     int64_t now = esp_timer_get_time();
-    if (last_report_us == 0) {
-        last_report_us = now;
-    }
-    if (now - last_report_us >= 1000000) {
-        uint32_t video_delta = s_video_frames - last_video_frames;
-        uint32_t ui_delta = s_ui_ticks - last_ui_ticks;
-        last_video_frames = s_video_frames;
-        last_ui_ticks = s_ui_ticks;
-        last_report_us = now;
+    int64_t elapsed_us = now - s_last_report_us;
+    if (elapsed_us >= 1000000) {
+        uint32_t video_fps = rate_per_second(s_video_frames, elapsed_us);
+        uint32_t display_fps = rate_per_second(s_display_frames, elapsed_us);
+        uint32_t ui_hz = rate_per_second(s_ui_ticks, elapsed_us);
+        s_video_frames = s_display_frames = s_ui_ticks = 0;
+        s_last_report_us = now;
 
-        lv_label_set_text_fmt(s_fps_label, "video %" PRIu32 " fps / ui %" PRIu32 " Hz", video_delta, ui_delta);
+        lv_label_set_text_fmt(s_fps_label, "video %" PRIu32 " / LCD %" PRIu32 " fps / ui %" PRIu32 " Hz",
+                              video_fps, display_fps, ui_hz);
         lv_label_set_text_fmt(s_heap_label, "heap %" PRIu32 "K / psram %" PRIu32 "K",
                               (uint32_t)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
                               (uint32_t)(psram_free / 1024));
-        ESP_LOGI(TAG, "video=%" PRIu32 "fps ui=%" PRIu32 "Hz psram_free=%" PRIu32 "KB",
-                 video_delta, ui_delta, psram_free / 1024);
+        ESP_LOGI(TAG, "video=%" PRIu32 "fps lcd=%" PRIu32 "fps ui=%" PRIu32 "Hz psram_free=%" PRIu32 "KB",
+                 video_fps, display_fps, ui_hz, psram_free / 1024);
     }
 }
 
@@ -378,13 +382,15 @@ void app_ui_create(void)
 
 void app_ui_start(void)
 {
+    s_last_report_us = esp_timer_get_time();
+    lv_display_add_event_cb(lv_display_get_default(), count_presented_frame, LV_EVENT_FLUSH_FINISH, NULL);
     lv_timer_create(update_ui_timer_cb, UI_UPDATE_PERIOD_MS, NULL);
 }
 
 void app_ui_notify_video_frame(void)
 {
     s_video_frames++;
-    s_video_dirty = true;
+    lv_obj_invalidate(s_video_canvas);
 }
 
 bool app_ui_turbo_enabled(void)

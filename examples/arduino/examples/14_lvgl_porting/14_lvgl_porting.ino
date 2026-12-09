@@ -16,10 +16,13 @@ void setup() {
 void loop() {
     static uint32_t frame, lastFrameMs;
     const uint32_t periodMs = app_ui_turbo_enabled() ? 1000 / MEDIA_FPS : 66;
-    if (frame == 0 || millis() - lastFrameMs >= periodMs) {
+    const uint32_t now = millis();
+    const uint32_t elapsed = now - lastFrameMs;
+    if (frame == 0 || elapsed >= periodMs) {
+        // Keep the next deadline independent of rendering time and skip missed slots.
+        lastFrameMs = frame == 0 ? now : now - elapsed % periodMs;
         app_media_render_video_frame(frame++);
         app_ui_notify_video_frame();
-        lastFrameMs = millis();
     }
     lv_timer_handler();
     delay(2);
