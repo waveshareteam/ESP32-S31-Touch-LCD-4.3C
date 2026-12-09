@@ -20,6 +20,20 @@ static int writeCodec(const audio_codec_ctrl_if_t *, int reg, int, void *data, i
     return length == 1 && writeRegister(0x10, reg, *static_cast<uint8_t *>(data)) ? 0 : -1;
 }
 
+static bool checkCodecRegister(uint8_t reg, uint8_t mask, uint8_t expected) {
+    int value = 0;
+    if (codec->get_reg(codec, reg, &value)) {
+        Serial.printf("ES8389 register 0x%02x read failed\n", reg);
+        return false;
+    }
+    if ((value & mask) != expected) {
+        Serial.printf("ES8389 reg 0x%02x=0x%02x, expected 0x%02x with mask 0x%02x\n",
+                      reg, value, expected, mask);
+        return false;
+    }
+    return true;
+}
+
 static bool startAudio(uint32_t sampleRate, esp_codec_dec_work_mode_t mode) {
     const bool playback = (mode & ESP_CODEC_DEV_WORK_MODE_DAC) != 0;
     const bool capture = (mode & ESP_CODEC_DEV_WORK_MODE_ADC) != 0;
@@ -61,13 +75,16 @@ static bool startAudio(uint32_t sampleRate, esp_codec_dec_work_mode_t mode) {
     if (capture) {
         // 1.536 MHz BCLK is the codec reference for two 16-bit slots at 48 kHz.
         const uint8_t clocks[][2] = {{5, 0x45}, {6, 0xa4}, {7, 0xd0}, {9, 0xd1}};
-        if (sampleRate != 48000 || codec->set_mic_gain(codec, 18.0f)) {
+        // Leave 12 dB more headroom for speech close to the onboard microphones.
+        const float gainDb = playback ? 18.0f : 6.5f;
+        if (sampleRate != 48000 || codec->set_mic_gain(codec, gainDb) ||
+            !checkCodecRegister(0x02, 0xc0, 0x40) ||  // Clock source is BCLK.
+            !checkCodecRegister(0x23, 0x80, 0x00)) {   // Both slots carry ADC data.
             return false;
         }
         for (const auto &setting : clocks) {
-            int value = 0;
             if (codec->set_reg(codec, setting[0], setting[1]) ||
-                codec->get_reg(codec, setting[0], &value) || value != setting[1]) {
+                !checkCodecRegister(setting[0], 0xff, setting[1])) {
                 return false;
             }
         }

@@ -7,16 +7,11 @@
 #include "AudioChecks.h"
 #include "Dashboard.h"
 #include <S31Board.h>
+#include <S31MicLevels.h>
 
 #define MIC_SAMPLE_RATE            48000
 #define MIC_CHANNELS               2
 #define MIC_FRAME_SAMPLES          256
-#define MIC_GATE_OPEN_LEVEL        320
-#define MIC_GATE_CLOSE_LEVEL       192
-#define MIC_LEVEL_GAIN             8
-#define MIC_LEVEL_MAX              32767
-#define MIC_LEVEL_RELEASE_DIVISOR  8
-#define MIC_LEVEL_RELEASE_FLOOR    64
 #define SPEAKER_TONE_MS            2000
 #define SPEAKER_TONE_HZ            1000
 #define SPEAKER_TONE_FADE_MS       50
@@ -35,60 +30,6 @@ static const int16_t s_sine_lut[SPEAKER_SINE_LUT_SIZE] = {
     -28377, -25996, -23170, -19947, -16384, -12539, -8481, -4277,
 };
 
-typedef struct {
-    bool gate_open;
-    int32_t level;
-} mic_meter_state_t;
-
-static int32_t mic_frame_activity(const int16_t *samples, int channel)
-{
-    int32_t sum = 0;
-    for (int i = 0; i < MIC_FRAME_SAMPLES; i++) {
-        sum += samples[i * MIC_CHANNELS + channel];
-    }
-    int32_t mean = sum / MIC_FRAME_SAMPLES;
-
-    uint32_t deviation_sum = 0;
-    for (int i = 0; i < MIC_FRAME_SAMPLES; i++) {
-        int32_t delta = (int32_t)samples[i * MIC_CHANNELS + channel] - mean;
-        deviation_sum += (uint32_t)(delta < 0 ? -delta : delta);
-    }
-    return (int32_t)(deviation_sum / MIC_FRAME_SAMPLES);
-}
-
-static int32_t mic_meter_update(mic_meter_state_t *meter, int32_t activity)
-{
-    if (!meter->gate_open) {
-        if (activity < MIC_GATE_OPEN_LEVEL) {
-            meter->level = 0;
-            return 0;
-        }
-        meter->gate_open = true;
-    } else if (activity <= MIC_GATE_CLOSE_LEVEL) {
-        meter->gate_open = false;
-        meter->level = 0;
-        return 0;
-    }
-
-    int32_t target = activity >= MIC_GATE_OPEN_LEVEL
-                         ? (activity - MIC_GATE_CLOSE_LEVEL) * MIC_LEVEL_GAIN
-                         : 0;
-    if (target > MIC_LEVEL_MAX) {
-        target = MIC_LEVEL_MAX;
-    }
-    if (target >= meter->level) {
-        meter->level = target;
-    } else {
-        int32_t drop = (meter->level - target + MIC_LEVEL_RELEASE_DIVISOR - 1) /
-                       MIC_LEVEL_RELEASE_DIVISOR;
-        meter->level -= drop;
-    }
-    if (target == 0 && meter->level <= MIC_LEVEL_RELEASE_FLOOR) {
-        meter->gate_open = false;
-        meter->level = 0;
-    }
-    return meter->level;
-}
 
 static int16_t speaker_tone_sample(uint32_t sample_index)
 {
@@ -140,25 +81,35 @@ bool checkAudio(bool playTone)
 
 void pollMicrophones()
 {
-    static mic_meter_state_t meters[2] = {};
     static uint32_t lastRefreshMs, lastLogMs;
     static bool receiving = true;
+    static bool atRail = false;
     int16_t samples[MIC_FRAME_SAMPLES * MIC_CHANNELS];
-    bool complete = s31::readAudio(samples, MIC_FRAME_SAMPLES) == MIC_FRAME_SAMPLES;
-    if (complete != receiving) {
-        setResult(ITEM_MIC, complete ? TEST_MANUAL : TEST_FAIL, complete ? "speak and watch level" : "short I2S read");
+    const size_t frames = s31::readAudio(samples, MIC_FRAME_SAMPLES);
+    const bool complete = frames == MIC_FRAME_SAMPLES;
+    const s31::MicLevel left = s31::measureMicLevel(samples, frames, 0);
+    const s31::MicLevel right = s31::measureMicLevel(samples, frames, 1);
+    const bool clipped = complete && (left.clipped == frames || right.clipped == frames);
+    if (complete != receiving || clipped != atRail) {
+        if (!complete) {
+            setResult(ITEM_MIC, TEST_FAIL, "short I2S read");
+        } else {
+            setResult(ITEM_MIC, TEST_MANUAL, clipped ? "PCM at full scale" : "speak and watch level");
+        }
         receiving = complete;
-    }
-    for (int channel = 0; channel < MIC_CHANNELS; ++channel) {
-        mic_meter_update(&meters[channel], complete ? mic_frame_activity(samples, channel) : 0);
+        atRail = clipped;
     }
     uint32_t now = millis();
     if (now - lastRefreshMs >= 100) {
-        showMicLevels(meters[0].level, meters[1].level);
+        showMicLevels(complete ? left.activity : 0, complete ? right.activity : 0);
         lastRefreshMs = now;
     }
     if (now - lastLogMs >= 500) {
-        Serial.printf("MIC activity L/R: %ld / %ld\n", (long)meters[0].level, (long)meters[1].level);
+        Serial.printf("MIC activity L/R=%lu/%lu range L=[%d,%d] R=[%d,%d] "
+                      "clipped L/R=%u/%u (%u frames)\n",
+                      (unsigned long)left.activity, (unsigned long)right.activity,
+                      left.minimum, left.maximum, right.minimum, right.maximum,
+                      unsigned(left.clipped), unsigned(right.clipped), unsigned(frames));
         lastLogMs = now;
     }
 }

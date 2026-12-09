@@ -20,4 +20,6 @@ Tap or drag across the test area to leave a touch trail; the first press sets TO
 
 ## Troubleshooting
 
+The MIC numbers use the same PCM activity units as example 06. If the card shows `PCM at full scale`, check the range and clipping count for each channel on UART. Each complete block contains 256 samples per channel.
+
 The RS485 and CANFD tests require a bidirectional converter with frame-info and ID fields enabled for 69-byte serial frames carrying 64-byte CAN-FD payloads. LCD, MIC and SPEAKER show MANUAL so you can confirm the picture, microphone response and test tone.

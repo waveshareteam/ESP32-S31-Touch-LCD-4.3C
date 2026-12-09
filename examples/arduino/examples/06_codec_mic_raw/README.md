@@ -16,8 +16,8 @@ Follow the [Arduino setup](../../README.md), open [06_codec_mic_raw.ino](06_code
 
 ## Expected Result
 
-Speak near each microphone and compare the left and right samples in the serial monitor. The speaker amplifier stays off during capture.
+Observe a quiet room, then speak near each microphone. Each printed block shows its first stereo PCM sample, the signed range of each channel, the mean absolute deviation from its mean (`activity`) and the number of samples at either digital limit (`clipped`). Capture uses 6.5 dB input gain with the speaker amplifier off.
 
 ## Troubleshooting
 
-Use the UART data port and set the monitor to 115200 baud.
+If a channel repeatedly shows `range=[32767,32767]` or `[-32768,-32768]` and all 256 samples clipped in a quiet room, the raw input is stuck at full scale. Compare the left and right ranges and clipping counts while speaking.
