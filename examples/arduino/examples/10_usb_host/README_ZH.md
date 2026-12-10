@@ -20,4 +20,4 @@
 
 ## 常见问题
 
-看到就绪提示后，可先在 J3 直连一个普通 U 盘验证插拔，并检查外设的 5 V 供电。若串口报告 `Configuration descriptor larger than control transfer max length`，说明外设的配置描述符超过官方 4.0.0 板包的 256 字节上限。
+在 Arduino-ESP32 4.0.0 上，板级库启动时会打印 `USB host configuration descriptor limit: 3072 bytes`。若旧固件报配置描述符过长，请更新板级库并重新上传示例。

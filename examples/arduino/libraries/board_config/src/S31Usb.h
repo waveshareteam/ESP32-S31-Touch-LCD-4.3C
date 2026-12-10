@@ -3,6 +3,9 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+/** Install the USB host with the board's enumeration support. Returns the host driver status. */
+esp_err_t s31UsbHostInstall(const usb_host_config_t *config);
+
 /** Accept devices using their first configuration during host enumeration. */
 static inline bool s31UsbSelectFirstConfiguration(const usb_device_desc_t *descriptor, uint8_t *configuration)
 {

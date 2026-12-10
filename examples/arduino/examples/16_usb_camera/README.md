@@ -20,4 +20,4 @@ Before a camera connects and after it disconnects, the black screen shows `Camer
 
 ## Troubleshooting
 
-Connect a 640 × 480 MJPEG camera to J3 and monitor the separate UART port from reset. `USB device descriptor: VID=… PID=…` confirms that the host read the device descriptor. Repeated `Root port reset failed` before that line points to the port reset stage. If the VID/PID appears and is followed by `Configuration descriptor larger than control transfer max length`, the configuration descriptor exceeds the official 4.0.0 board package's 256-byte limit.
+On Arduino-ESP32 4.0.0, check for `USB host configuration descriptor limit: 3072 bytes` on the UART monitor after reset. If it is missing, update the board library and upload again. With the camera on J3, `USB device descriptor` reports its VID/PID, `UVC camera connected` confirms UVC detection, and `LCD preview FPS` reports displayed frames.

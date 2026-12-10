@@ -20,4 +20,4 @@
 
 ## 常见问题
 
-将支持 640 × 480 MJPEG 的摄像头接到 J3，通过独立 UART 接口从复位开始查看日志。`USB device descriptor: VID=… PID=…` 表示主机已读到设备描述符。如果在此之前反复出现 `Root port reset failed`，故障发生在端口复位阶段。如果已打印 VID/PID，随后出现 `Configuration descriptor larger than control transfer max length`，则配置描述符超过官方 4.0.0 板包的 256 字节上限。
+在 Arduino-ESP32 4.0.0 上，复位后通过 UART 查看 `USB host configuration descriptor limit: 3072 bytes`。若缺少这行，请更新板级库并重新上传。摄像头接入 J3 后，`USB device descriptor` 显示 VID/PID，`UVC camera connected` 表示已识别 UVC 设备，`LCD preview FPS` 显示实际预览帧率。

@@ -20,4 +20,4 @@ Plugging in a device prints its speed, configuration, VID, PID and class. Unplug
 
 ## Troubleshooting
 
-After the ready message, test hotplug with a USB flash drive connected directly to J3 and check the peripheral's 5 V supply. If the log reports `Configuration descriptor larger than control transfer max length`, the device exceeds the official 4.0.0 board package's 256-byte configuration descriptor limit.
+The board library prints `USB host configuration descriptor limit: 3072 bytes` at startup on Arduino-ESP32 4.0.0. If a previous build reports a descriptor size error, update the board library and upload the sketch again.

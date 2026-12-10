@@ -259,7 +259,7 @@ static esp_err_t install_camera_host(void)
         .enum_filter_cb = log_usb_device,
     };
     printf("Installing USB host on core %d (J3)\n", (int)xPortGetCoreID());
-    ESP_RETURN_ON_ERROR(usb_host_install(&host_config), TAG, "USB host install");
+    ESP_RETURN_ON_ERROR(s31UsbHostInstall(&host_config), TAG, "USB host install");
 
     const uvc_host_driver_config_t uvc_config = {
         .driver_task_stack_size = 6 * 1024,

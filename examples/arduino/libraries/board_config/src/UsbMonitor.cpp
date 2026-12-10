@@ -120,7 +120,7 @@ esp_err_t beginUsbMonitorWithCallback(s31_usb_event_callback_t callback)
     host_config.root_port_unpowered = true;
     host_config.enum_filter_cb = s31UsbSelectFirstConfiguration;
     host_config.intr_flags = ESP_INTR_FLAG_LEVEL1;
-    esp_err_t ret = usb_host_install(&host_config);
+    esp_err_t ret = s31UsbHostInstall(&host_config);
     if (ret == ESP_OK) {
         usb_host_client_config_t client_config = {};
         client_config.max_num_event_msg = 8;
